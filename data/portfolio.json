@@ -1,0 +1,121 @@
+{
+  "admin": {
+    "username": "admin",
+    "password_hash": "$2y$12$AEMSq.PQN7s/het4GLPKY.3APTvzsLdEWlN3yZbyU5suCvAWEi/dO"
+  },
+  "site": {
+    "title": "Razel T. Herodias — Portfolio",
+    "brand": "RH",
+    "footer_name": "Razel T. Herodias"
+  },
+  "hero": {
+    "kicker": "HELLO, I'M",
+    "name": "RAZEL T. HERODIAS",
+    "subtitle": "Bachelor of Science in Computer Science student at Western Mindanao State University.",
+    "cta_text": "View Portfolio"
+  },
+  "about": {
+    "photo": "images/profile.jpg",
+    "photo_alt": "Portrait of Razel T. Herodias",
+    "cv_path": "files/Razel_Herodias_CV.pdf",
+    "paragraphs": [
+      "I am Razel T. Herodias, a Bachelor of Science in Computer Science student at Western Mindanao State University. I focus on building practical software and web applications using C++, PHP, Rust, and SQL.",
+      "Through my OJT at the ECOZONE MIS Division and my academic and personal projects, I enjoy turning real-world problems into simple, working systems."
+    ]
+  },
+  "skills": [
+    {
+      "name": "C++",
+      "description": "Systems and application programming."
+    },
+    {
+      "name": "PHP",
+      "description": "Server-side web development."
+    },
+    {
+      "name": "Rust",
+      "description": "Reliable and fast software."
+    },
+    {
+      "name": "SQL",
+      "description": "Relational database design and queries."
+    }
+  ],
+  "projects": [
+    {
+      "title": "ECOZONE Fingerprint Attendance Scanner",
+      "badge": "",
+      "description": "Built with my group during my OJT at the ECOZONE MIS Division.",
+      "images": [
+        {
+          "src": "images/ecozone/736997047_1646433107490113_1864450579932334797_n.png",
+          "alt": "ECOZONE Fingerprint Attendance Scanner interface screen",
+          "caption": ""
+        },
+        {
+          "src": "images/ecozone/688804813_832351609431513_7176858737155471873_n.jpg",
+          "alt": "ECOZONE OJT group working on the fingerprint attendance scanner",
+          "caption": ""
+        },
+        {
+          "src": "images/ecozone/743518922_882777881571689_8265020058510847345_n.jpg",
+          "alt": "ECOZONE OJT team photo",
+          "caption": ""
+        },
+        {
+          "src": "images/ecozone/744657754_1457819949707664_2805108789405131555_n.jpg",
+          "alt": "ECOZONE OJT handover and presentation photo",
+          "caption": ""
+        },
+        {
+          "src": "images/ecozone/746384369_1569334327894702_4848183047406096574_n.jpg",
+          "alt": "Coding at cubicles during ECOZONE OJT",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "title": "AI-Powered Community Problem Reporting and Management System with GIS-Based Problem Mapping",
+      "badge": "",
+      "description": "A web app where residents report community problems and track their status.",
+      "images": [
+        {
+          "src": "images/barangay/9330bef7-e5c5-4fc2-9fe3-66121807199a.webp",
+          "alt": "Barangay community problem reporting web application screenshot",
+          "caption": ""
+        },
+        {
+          "src": "images/barangay/323309c3-8b5a-40d7-be6b-a0f7b9c290a7.jpg",
+          "alt": "Barangay project meeting photo",
+          "caption": ""
+        },
+        {
+          "src": "images/barangay/881712955_1686389536527656_726406574593796837_n.jpg",
+          "alt": "Barangay system presentation and discussion",
+          "caption": ""
+        },
+        {
+          "src": "images/barangay/883485859_1143789595006952_7186628790447581026_n.jpg",
+          "alt": "Barangay community system meeting",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "title": "Rekord",
+      "badge": "Prototype",
+      "description": "A prototype in development that replaces paper notebooks with a one-tap ledger for sales, inventory, and utang tracking.",
+      "images": [
+        {
+          "src": "images/rekord/Untitled Design.jpg",
+          "alt": "Rekord prototype design mockup for one-tap sales, inventory, and utang ledger",
+          "caption": "Prototype design mockup"
+        }
+      ]
+    }
+  ],
+  "contact": {
+    "email": "razelherodias014@gmail.com",
+    "github": "https://github.com/Laperezoso/"
+  }
+}
