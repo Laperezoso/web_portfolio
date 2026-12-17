@@ -99,8 +99,12 @@ $token = csrf_token();
       <div class="container">
         <h2 class="section-title">Skills</h2>
         <ul class="skill-grid">
-          <?php foreach ($skills as $skill): ?>
+          <?php foreach (array_values($skills) as $idx => $skill): ?>
             <li class="skill-card">
+              <div class="skill-card-top">
+                <span class="skill-num"><?= sprintf('%02d', $idx + 1) ?></span>
+                <span class="skill-badge">CORE</span>
+              </div>
               <h3><?= e($skill['name'] ?? '') ?></h3>
               <p><?= e($skill['description'] ?? '') ?></p>
             </li>
@@ -162,31 +166,20 @@ $token = csrf_token();
 
     <section id="contact" class="section">
       <div class="container contact-box">
-        <h2 class="section-title">Contact</h2>
+        <p class="contact-kicker">GET IN TOUCH</p>
+        <h2 class="contact-headline">Let's build <span>something great.</span></h2>
         <p>
           Email: <a href="mailto:<?= e($contact['email'] ?? '') ?>"><?= e($contact['email'] ?? '') ?></a>
           <?php if (!empty($contact['github'])): ?>
             &nbsp;|&nbsp; GitHub: <a href="<?= e($contact['github']) ?>" target="_blank" rel="noopener noreferrer"><?= e($contact['github']) ?></a>
           <?php endif; ?>
         </p>
-
         <?php if ($contactFlash !== ''): ?>
           <p class="form-feedback form-success"><?= e($contactFlash) ?></p>
         <?php endif; ?>
         <?php if ($contactError !== ''): ?>
           <p class="form-feedback form-error"><?= e($contactError) ?></p>
         <?php endif; ?>
-
-        <form method="post" action="#contact" class="contact-form">
-          <input type="hidden" name="csrf_token" value="<?= e($token) ?>">
-          <input type="hidden" name="action" value="send_message">
-          <div class="form-row">
-            <input type="text" name="name" placeholder="Your Name" required>
-            <input type="email" name="email" placeholder="Your Email" required>
-          </div>
-          <textarea name="message" rows="4" placeholder="Your Message" required></textarea>
-          <button type="submit" class="btn btn-solid">Send Message</button>
-        </form>
       </div>
     </section>
   </main>
@@ -277,6 +270,70 @@ $token = csrf_token();
         if (e.key === "ArrowLeft") showImage(currentIndex - 1);
         if (e.key === "ArrowRight") showImage(currentIndex + 1);
       });
+    })();
+
+    (function () {
+      const targets = document.querySelectorAll(".section .container > h2, .about-grid, .skill-card, .project-card, .contact-form");
+      if (!("IntersectionObserver" in window)) return;
+      targets.forEach((el) => el.classList.add("reveal"));
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          entry.target.classList.toggle("is-visible", entry.isIntersecting);
+        });
+      }, { threshold: 0.12 });
+      targets.forEach((el) => observer.observe(el));
+    })();
+
+    (function () {
+      const chips = document.querySelectorAll(".topic-chip");
+      const subjectInput = document.querySelector('input[name="subject"]');
+      if (chips.length && subjectInput) {
+        chips.forEach((chip) => {
+          chip.addEventListener("click", () => {
+            chips.forEach((c) => c.classList.remove("is-active"));
+            chip.classList.add("is-active");
+            subjectInput.value = chip.dataset.topic || "";
+          });
+        });
+      }
+    })();
+  </script>
+
+  <button type="button" id="open-contact-modal" class="floating-cta" aria-label="Let's build together">
+    <img src="<?= e($about['photo'] ?? 'images/profile.jpg') ?>" alt="" width="28" height="28">
+    <span>LET'S BUILD TOGETHER &rarr;</span>
+  </button>
+
+  <div id="contact-modal" class="contact-modal" hidden role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
+    <div class="contact-modal-card">
+      <button type="button" id="close-contact-modal" class="contact-modal-close" aria-label="Close">&times;</button>
+      <p class="contact-kicker">CONTACT</p>
+      <h2 id="contact-modal-title" class="contact-headline" style="font-size:1.75rem;">Let's build <span>together.</span></h2>
+      <form method="post" action="#contact" class="contact-form">
+        <input type="hidden" name="csrf_token" value="<?= e($token) ?>">
+        <input type="hidden" name="action" value="send_message">
+        <div class="form-row">
+          <input type="text" name="name" placeholder="Your Name" required>
+          <input type="email" name="email" placeholder="Your Email" required>
+        </div>
+        <input type="text" name="subject" placeholder="Subject (optional)" value="Project">
+        <textarea name="message" rows="4" placeholder="Your Message" required></textarea>
+        <button type="submit" class="btn btn-solid">Send Message</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const openBtn = document.getElementById("open-contact-modal");
+      const closeBtn = document.getElementById("close-contact-modal");
+      const modal = document.getElementById("contact-modal");
+      if (!openBtn || !closeBtn || !modal) return;
+      const close = () => { modal.hidden = true; };
+      openBtn.addEventListener("click", () => { modal.hidden = false; });
+      closeBtn.addEventListener("click", close);
+      modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) close(); });
     })();
   </script>
 </body>

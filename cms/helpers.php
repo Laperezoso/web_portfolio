@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-define('DATA_FILE', __DIR__ . '/../data/portfolio.json');
-define('MESSAGES_FILE', __DIR__ . '/../data/messages.json');
+require_once __DIR__ . '/db.php';
+
 define('UPLOAD_DIR', __DIR__ . '/../images/uploads');
 define('FILE_UPLOAD_DIR', __DIR__ . '/../files/uploads');
 
@@ -17,25 +17,121 @@ function e(string $value): string
 
 function load_portfolio(): array
 {
-    if (!file_exists(DATA_FILE)) {
-        return [];
+    $db = get_db();
+    $data = [];
+
+    $admin = $db->query('SELECT username, password_hash FROM admin_users ORDER BY id ASC LIMIT 1')->fetch();
+    if ($admin) {
+        $data['admin'] = [
+            'username'      => $admin['username'],
+            'password_hash' => $admin['password_hash'],
+        ];
     }
-    $raw = file_get_contents(DATA_FILE);
-    $data = json_decode($raw ?: '{}', true);
-    return is_array($data) ? $data : [];
+
+    $sections = $db->query('SELECT section_key, section_data FROM portfolio_sections')->fetchAll();
+    foreach ($sections as $row) {
+        $decoded = json_decode($row['section_data'], true);
+        if (is_array($decoded)) {
+            $data[$row['section_key']] = $decoded;
+        }
+    }
+
+    $skills = $db->query('SELECT name, description FROM skills ORDER BY sort_order ASC, id ASC')->fetchAll();
+    $data['skills'] = $skills ?: [];
+
+    $projects = $db->query('SELECT id, title, badge, description FROM projects ORDER BY sort_order ASC, id ASC')->fetchAll();
+    $imgStmt  = $db->prepare('SELECT src, alt, caption FROM project_images WHERE project_id = ? ORDER BY sort_order ASC, id ASC');
+
+    $data['projects'] = [];
+    foreach ($projects as $project) {
+        $imgStmt->execute([$project['id']]);
+        $images = $imgStmt->fetchAll() ?: [];
+        $data['projects'][] = [
+            'title'       => $project['title'],
+            'badge'       => $project['badge'],
+            'description' => $project['description'],
+            'images'      => $images,
+        ];
+    }
+
+    return $data;
 }
 
 function save_portfolio(array $data): bool
 {
-    $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    if ($json === false) {
+    $db = get_db();
+    $db->beginTransaction();
+    try {
+        if (!empty($data['admin']) && is_array($data['admin'])) {
+            $db->exec('DELETE FROM admin_users');
+            $stmt = $db->prepare('INSERT INTO admin_users (username, password_hash) VALUES (?, ?)');
+            $stmt->execute([
+                $data['admin']['username'] ?? 'admin',
+                $data['admin']['password_hash'] ?? '',
+            ]);
+        }
+
+        $sectionStmt = $db->prepare(
+            'INSERT INTO portfolio_sections (section_key, section_data)
+             VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE section_data = VALUES(section_data)'
+        );
+        foreach ($data as $key => $value) {
+            if (in_array($key, ['admin', 'skills', 'projects'], true)) {
+                continue;
+            }
+            $sectionStmt->execute([
+                (string)$key,
+                json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            ]);
+        }
+
+        $db->exec('DELETE FROM skills');
+        if (!empty($data['skills']) && is_array($data['skills'])) {
+            $skillStmt = $db->prepare('INSERT INTO skills (name, description, sort_order) VALUES (?, ?, ?)');
+            foreach (array_values($data['skills']) as $idx => $skill) {
+                $skillStmt->execute([
+                    $skill['name'] ?? '',
+                    $skill['description'] ?? '',
+                    $idx,
+                ]);
+            }
+        }
+
+        $db->exec('DELETE FROM projects');
+        if (!empty($data['projects']) && is_array($data['projects'])) {
+            $projStmt = $db->prepare('INSERT INTO projects (title, badge, description, sort_order) VALUES (?, ?, ?, ?)');
+            $imgStmt  = $db->prepare('INSERT INTO project_images (project_id, src, alt, caption, sort_order) VALUES (?, ?, ?, ?, ?)');
+            foreach (array_values($data['projects']) as $pIdx => $project) {
+                $projStmt->execute([
+                    $project['title'] ?? '',
+                    $project['badge'] ?? '',
+                    $project['description'] ?? '',
+                    $pIdx,
+                ]);
+                $projectId = (int)$db->lastInsertId();
+                if (!empty($project['images']) && is_array($project['images'])) {
+                    foreach (array_values($project['images']) as $iIdx => $img) {
+                        $imgStmt->execute([
+                            $projectId,
+                            $img['src'] ?? '',
+                            $img['alt'] ?? '',
+                            $img['caption'] ?? '',
+                            $iIdx,
+                        ]);
+                    }
+                }
+            }
+        }
+
+        $db->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
         return false;
     }
-    $tmp = DATA_FILE . '.tmp';
-    if (file_put_contents($tmp, $json, LOCK_EX) === false) {
-        return false;
-    }
-    return rename($tmp, DATA_FILE);
 }
 
 function csrf_token(): string
@@ -175,25 +271,55 @@ function handle_multiple_file_uploads(array $files): array
 
 function load_messages(): array
 {
-    if (!file_exists(MESSAGES_FILE)) {
-        return [];
-    }
-    $raw = file_get_contents(MESSAGES_FILE);
-    $data = json_decode($raw ?: '[]', true);
-    return is_array($data) ? $data : [];
+    $db = get_db();
+    $rows = $db->query(
+        'SELECT message_uid AS id, name, email, subject, message, is_read, created_at
+         FROM messages
+         ORDER BY created_at DESC, id DESC'
+    )->fetchAll();
+
+    return array_map(static function (array $row): array {
+        return [
+            'id'         => $row['id'],
+            'name'       => $row['name'],
+            'email'      => $row['email'],
+            'subject'    => $row['subject'],
+            'message'    => $row['message'],
+            'read'       => (bool)$row['is_read'],
+            'created_at' => $row['created_at'],
+        ];
+    }, $rows ?: []);
 }
 
 function save_messages(array $messages): bool
 {
-    $json = json_encode($messages, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    if ($json === false) {
+    $db = get_db();
+    $db->beginTransaction();
+    try {
+        $db->exec('DELETE FROM messages');
+        $stmt = $db->prepare(
+            'INSERT INTO messages (message_uid, name, email, subject, message, is_read, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        foreach ($messages as $m) {
+            $stmt->execute([
+                $m['id'] ?? bin2hex(random_bytes(8)),
+                $m['name'] ?? '',
+                $m['email'] ?? '',
+                $m['subject'] ?? '',
+                $m['message'] ?? '',
+                !empty($m['read']) ? 1 : 0,
+                $m['created_at'] ?? date('Y-m-d H:i:s'),
+            ]);
+        }
+        $db->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
         return false;
     }
-    $tmp = MESSAGES_FILE . '.tmp';
-    if (file_put_contents($tmp, $json, LOCK_EX) === false) {
-        return false;
-    }
-    return rename($tmp, MESSAGES_FILE);
 }
 
 function move_array_item(array &$items, int $index, string $direction): bool

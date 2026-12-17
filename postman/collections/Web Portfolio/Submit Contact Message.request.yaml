@@ -1,0 +1,21 @@
+$kind: http-request
+name: Submit Contact Message
+order: 3000
+url: '{{base_url}}/index.php'
+method: POST
+body:
+  type: urlencoded
+  content:
+    - key: action
+      value: send_message
+    - key: name
+      value: Test User
+    - key: email
+      value: test@example.com
+    - key: message
+      value: Hello from Postman
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
